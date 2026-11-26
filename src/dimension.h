@@ -1,0 +1,54 @@
+#include <vector>
+
+#include "./params.h"
+
+
+class Dimension final {
+    private:
+        std::vector<tensorDim_t> dims;
+        tensorSize_t size = 0;
+    
+    public:
+        // constructor
+        Dimension() = default;
+
+        // initialization
+        Dimension(const std::vector<tensorDim_t>& dims);
+
+        // copying
+        Dimension(const Dimension& other);
+        Dimension& operator=(const Dimension& other);
+
+        // moving
+        Dimension(Dimension&& other) noexcept;
+        Dimension& operator=(Dimension&& other) noexcept;
+
+        // destructor
+        ~Dimension() noexcept = default;
+
+        void resize(const std::vector<tensorDim_t>& dims);
+
+        tensorSize_t getSize() const noexcept {
+            return size;
+        }
+
+        tensorDim_t get(int idx) const {
+            return (*this)[idx];
+        }
+
+        tensorDim_t operator[](int idx) const {
+            if (idx < 0) {
+                idx = dims.size() + idx;
+            }
+
+            return dims[idx];
+        }
+
+        tensorDim_t nDim() const noexcept {
+            return dims.size();
+        }
+
+        std::vector<tensorDim_t> toVector() const {
+            return dims;
+        }
+};
