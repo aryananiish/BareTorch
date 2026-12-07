@@ -1,6 +1,8 @@
+#pragma once
+
 #include <vector>
 
-#include "./params.h"
+#include "params.h"
 
 
 class Dimension final {
@@ -16,12 +18,12 @@ class Dimension final {
         Dimension(const std::vector<tensorDim_t>& dims);
 
         // copying
-        Dimension(const Dimension& other);
-        Dimension& operator=(const Dimension& other);
+        Dimension(const Dimension& other) = default;
+        Dimension& operator=(const Dimension& other) = default;
 
         // moving
-        Dimension(Dimension&& other) noexcept;
-        Dimension& operator=(Dimension&& other) noexcept;
+        Dimension(Dimension&& other) noexcept = default;
+        Dimension& operator=(Dimension&& other) noexcept = default;
 
         // destructor
         ~Dimension() noexcept = default;

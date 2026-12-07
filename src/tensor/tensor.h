@@ -1,8 +1,11 @@
+#pragma once
+
 #include <vector>
 #include <memory>
+#include <cstdlib>
 
-#include "./params.h"
-#include "./dimension.h"
+#include "params.h"
+#include "dimension.h"
 
 
 class Tensor final {
@@ -43,19 +46,28 @@ class Tensor final {
     
     public:
         // constructor that takes dims as param
-        explicit Tensor(std::vector<tensorDim_t>& dims) : dims{dims}, values{std::make_unique<tensorValues_t>()} {
+        explicit Tensor(const std::vector<tensorDim_t>& dims) : dims{dims}, values{std::make_unique<tensorValues_t>()} {
             values->resize(this->dims.getSize());
         }
 
         static tensorSize_t computeLinearIdx(const std::vector<tensorDim_t>& idx, Dimension& dims);
         
         Tensor operator+(ftype scalar) const;
-        Tensor operator*(const Tensor& other) const;
+        Tensor operator+(const Tensor& other) const;
+        friend Tensor operator+(ftype scalar, const Tensor& tensor);
 
-        Tensor matMul2D(Tensor& res, const Tensor& left, const Tensor& right, const tensorSize_t resOffset, const tensorSize_t leftOffset, const tensorSize_t rightOffset);
+        Tensor operator*(ftype scalar) const;
+        Tensor operator*(const Tensor& other) const;
+        friend Tensor operator*(ftype scalar, const Tensor& tensor);
+
+        void matMul2D(Tensor& res, const Tensor& left, const Tensor& right, const tensorSize_t resOffset, const tensorSize_t leftOffset, const tensorSize_t rightOffset);
         Tensor matMulImpl(const Tensor& left, const Tensor& right);
 
         tensorSize_t getSize() const noexcept {
             return values->getSize();
+        }
+
+        const Dimension& getDims() const noexcept {
+            return dims;
         }
 };

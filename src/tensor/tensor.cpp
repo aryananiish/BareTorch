@@ -1,6 +1,6 @@
 #include <cassert>
 
-#include "./tensor.h"
+#include "tensor.h"
 
 
 tensorSize_t Tensor::computeLinearIdx(const std::vector<tensorDim_t>& idx, Dimension& dims) {
@@ -18,12 +18,32 @@ tensorSize_t Tensor::computeLinearIdx(const std::vector<tensorDim_t>& idx, Dimen
     return res;
 }
 
+Tensor Tensor::operator+(const Tensor& other) const {
+    Tensor res(dims.toVector());
+    for (tensorSize_t i = 0; i < values->getSize(); i++) {
+        (*res.values)[i] = (*values)[i] + (*other.values)[i];
+    }
+    return res;
+}
+
 Tensor Tensor::operator+(ftype scalar) const {
     Tensor res(dims.toVector());
     for (tensorSize_t i = 0; i < values->getSize(); i++) {
         (*res.values)[i] = (*values)[i] + scalar;
     }
+    return res;
+}
 
+// call the forward operator
+Tensor operator+(ftype scalar, const Tensor& tensor) {
+    return tensor + scalar;
+}
+
+Tensor Tensor::operator*(ftype scalar) const {
+    Tensor res(dims.toVector());
+    for (tensorSize_t i = 0; i < values->getSize(); i++) {
+        (*res.values)[i] = (*values)[i] * scalar;
+    }
     return res;
 }
 
@@ -36,7 +56,12 @@ Tensor Tensor::operator*(const Tensor& other) const {
     return res;
 }
 
-Tensor Tensor::matMul2D(Tensor& res, const Tensor& left, const Tensor& right, const tensorSize_t resOffset, const tensorSize_t leftOffset, const tensorSize_t rightOffset) {
+// call the forward operator
+Tensor operator*(ftype scalar, const Tensor& tensor) {
+    return tensor * scalar;
+}
+
+void Tensor::matMul2D(Tensor& res, const Tensor& left, const Tensor& right, const tensorSize_t resOffset, const tensorSize_t leftOffset, const tensorSize_t rightOffset) {
     const tensorSize_t nRowsLeft = static_cast<tensorSize_t>(left.dims.get(-2));
     const tensorSize_t nColsLeft = static_cast<tensorSize_t>(left.dims.get(-1));
 
@@ -62,7 +87,7 @@ Tensor Tensor::matMul2D(Tensor& res, const Tensor& left, const Tensor& right, co
 }
 
 Tensor Tensor::matMulImpl(const Tensor& left, const Tensor& right) {
-    assert(left.dims.get(-2) == right.dims.get(-1));
+    assert(left.dims.get(-1) == right.dims.get(-2));
 
     // primitive broadcasting
     std::vector<tensorDim_t> resDims = left.dims.nDim() > right.dims.nDim() ? left.dims.toVector() : right.dims.toVector();
@@ -72,7 +97,7 @@ Tensor Tensor::matMulImpl(const Tensor& left, const Tensor& right) {
     Tensor res(resDims);
 
     const tensorSize_t leftSize = left.dims.get(-1) * left.dims.get(-2);
-    const tensorSize_t rightSize = right.dims.get(-1) * right.dims.get(-1);
+    const tensorSize_t rightSize = right.dims.get(-2) * right.dims.get(-1);
     const tensorSize_t resSize = right.dims.get(-1) * left.dims.get(-2);
 
     tensorSize_t leftOffset = 0;
