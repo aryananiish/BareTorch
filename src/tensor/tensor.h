@@ -1,12 +1,15 @@
 #pragma once
 
-#include <vector>
 #include <memory>
 #include <cstdlib>
 
 #include "params.h"
 #include "dimension.h"
 
+
+namespace Graph {
+    class GraphNode;
+}
 
 class Tensor final {
     private:
@@ -43,10 +46,13 @@ class Tensor final {
 
         Dimension dims;
         std::unique_ptr<tensorValues_t> values = nullptr;
+
+        std::shared_ptr<Graph::GraphNode> graphNode = nullptr;
+        bool requiresGrad = false;
     
     public:
         // constructor that takes dims as param
-        explicit Tensor(const std::vector<tensorDim_t>& dims) : dims{dims}, values{std::make_unique<tensorValues_t>()} {
+        explicit Tensor(const std::vector<tensorDim_t>& dims, bool requiresGrad = false) : dims{dims}, values{std::make_unique<tensorValues_t>()}, requiresGrad{requiresGrad} {
             values->resize(this->dims.getSize());
         }
 
@@ -60,8 +66,24 @@ class Tensor final {
         Tensor operator*(const Tensor& other) const;
         friend Tensor operator*(ftype scalar, const Tensor& tensor);
 
-        void matMul2D(Tensor& res, const Tensor& left, const Tensor& right, const tensorSize_t resOffset, const tensorSize_t leftOffset, const tensorSize_t rightOffset);
-        Tensor matMulImpl(const Tensor& left, const Tensor& right);
+        static void matMul2D(Tensor& res, const Tensor& left, const Tensor& right, const tensorSize_t resOffset, const tensorSize_t leftOffset, const tensorSize_t rightOffset);
+        Tensor matMul(const Tensor& other) const;
+
+        void setGraphNode(std::shared_ptr<Graph::GraphNode> graphNode);
+
+        // TODO
+        Tensor createDeepCopy() const;
+        Tensor transpose() const;
+
+        void backward();
+
+        ftype get(const tensorSize_t i) const {
+            return (*values)[i];
+        }
+
+        void set(ftype value, const tensorSize_t i) {
+            (*values)[i] = value;
+        }
 
         tensorSize_t getSize() const noexcept {
             return values->getSize();
@@ -69,5 +91,9 @@ class Tensor final {
 
         const Dimension& getDims() const noexcept {
             return dims;
+        }
+
+        bool getRequiresGrad() const noexcept {
+            return requiresGrad;
         }
 };
