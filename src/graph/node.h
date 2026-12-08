@@ -1,0 +1,59 @@
+#pragma once
+
+#include "tensor/tensor.h"
+
+
+namespace Graph {
+    class GraphNode {
+        protected:
+            std::vector<std::shared_ptr<Tensor>> parents;
+            // only copy during constructor and move to member
+            explicit GraphNode(std::vector<std::shared_ptr<Tensor>> parents) : parents{std::move(parents)} {};
+            
+        public:
+            GraphNode(const GraphNode& other) = delete;
+            GraphNode& operator=(const GraphNode& other) = delete;
+
+            GraphNode(GraphNode&& other) = default;
+            GraphNode& operator=(GraphNode&& other) = default;
+
+            ~GraphNode() noexcept = default;
+
+            virtual std::vector<std::shared_ptr<Tensor>> backward(const Tensor& upstreamGrad) = 0;
+
+            const std::vector<std::shared_ptr<Tensor>>& getParents() const noexcept {
+                return parents;
+            }
+    };
+
+    class ScalarAddNode final : public GraphNode {
+        public:
+            explicit ScalarAddNode(std::shared_ptr<Tensor> tensor) : GraphNode({std::move(tensor)}) {};
+            
+            std::vector<std::shared_ptr<Tensor>> backward(const Tensor& upstreamGrad) override;
+    };
+
+    class ScalarMulNode final : public GraphNode {
+        private:
+            const ftype scalar;
+        
+        public:
+            explicit ScalarMulNode(std::shared_ptr<Tensor> tensor, ftype scalar) : GraphNode({std::move(tensor)}), scalar{scalar} {};
+
+            std::vector<std::shared_ptr<Tensor>> backward(const Tensor& upstreamGrad) override;
+    };
+
+    class AddNode final : public GraphNode {
+        public:
+            explicit AddNode(std::shared_ptr<Tensor> left, std::shared_ptr<Tensor> right) : GraphNode({std::move(left), std::move(right)}) {};
+
+            std::vector<std::shared_ptr<Tensor>> backward(const Tensor& upstreamGrad) override;
+    };
+
+    class MatMulNode final : public GraphNode {
+        public:
+            explicit MatMulNode(std::shared_ptr<Tensor> left, std::shared_ptr<Tensor> right) : GraphNode({std::move(left), std::move(right)}) {};
+
+            std::vector<std::shared_ptr<Tensor>> backward(const Tensor& upstreamGrad) override;
+    };
+}
