@@ -3,6 +3,6 @@ find_package(Boost REQUIRED COMPONENTS python3)
 
 add_library(baretorch MODULE baretorch.cpp)
 
-target_link_libraries(baretorch PRIVATE tensor Boost::python3 Python::Module)
+target_link_libraries(baretorch PRIVATE core Boost::python3 Python::Module)
 
 set_target_properties(baretorch PROPERTIES PREFIX "")
