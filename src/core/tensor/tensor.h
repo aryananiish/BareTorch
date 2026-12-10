@@ -47,6 +47,8 @@ class Tensor final {
         Dimension dims;
         std::unique_ptr<tensorValues_t> values = nullptr;
 
+        std::unique_ptr<Tensor> grad = nullptr;
+        // TODO: Switch to unqiue_ptr
         std::shared_ptr<Graph::GraphNode> graphNode = nullptr;
         bool requiresGrad = false;
     
@@ -69,6 +71,9 @@ class Tensor final {
         static void matMul2D(Tensor& res, const Tensor& left, const Tensor& right, const tensorSize_t resOffset, const tensorSize_t leftOffset, const tensorSize_t rightOffset);
         Tensor matMul(const Tensor& other) const;
 
+        Graph::GraphNode* getGraphNode() const {
+            return graphNode.get();
+        }
         void setGraphNode(std::shared_ptr<Graph::GraphNode> graphNode);
 
         // TODO

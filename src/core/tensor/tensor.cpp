@@ -1,6 +1,8 @@
 #include <cassert>
 
 #include "tensor.h"
+#include "graph/node.h"
+#include "graph/sort.h"
 
 
 tensorSize_t Tensor::computeLinearIdx(const std::vector<tensorDim_t>& idx, Dimension& dims) {
@@ -118,4 +120,36 @@ Tensor Tensor::matMul(const Tensor& other) const {
 void Tensor::setGraphNode(std::shared_ptr<Graph::GraphNode> node) {
     graphNode = std::move(node);
     requiresGrad = true;
+}
+
+void Tensor::backward() {
+    // initialize gradients as ones
+    if (!grad) {
+        // btw since this is itself the grad it shud not require grad lol
+        grad = std::make_unique<Tensor>(dims);
+        for (tensorSize_t i = 0; i < grad->getSize(); i++) {
+            (*grad->values)[i] = 1;
+        }
+    }
+
+    // sorted will only have tensors with gradients
+    std::vector<Tensor*> sorted = topologicalSort(this);
+    for (Tensor* node : sorted) {
+        std::vector<std::shared_ptr<Tensor>> currentGrads = node->getGraphNode()->backward(*node->grad);
+        std::vector<std::shared_ptr<Tensor>> parents = node->getGraphNode()->getParents();
+
+        for (tensorSize_t i = 0; i < parents.size(); i++) {
+            if (!parents[i]->getRequiresGrad()) {
+                continue;
+            }
+
+            if (!parents[i]->grad) {
+                parents[i]->grad = std::make_unique<Tensor>(currentGrads[i]->createDeepCopy());
+            } else {
+                for (tensorSize_t j = 0; j < parents[i]->getSize(); j++) {
+                    (*parents[i]->grad->values)[j] += (*currentGrads[i]->values)[j];
+                }
+            }
+        }
+    }
 }
