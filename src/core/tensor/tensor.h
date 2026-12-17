@@ -24,16 +24,32 @@ class Tensor final {
                 tensorValues_t(const tensorValues_t& other) = delete;
                 tensorValues_t& operator=(const tensorValues_t& other) = delete;
 
-                tensorValues_t(tensorValues_t&& other) noexcept;
-                tensorValues_t& operator=(tensorValues_t&& other) noexcept;
+                tensorValues_t(tensorValues_t&& other) noexcept : size{other.size}, values{other.values} {
+                    other.size = 0;
+                    other.values = nullptr;
+                };
+                tensorValues_t& operator=(tensorValues_t&& other) noexcept {
+                    if (this == &other) return *this;
+                    if (values) std::free(values);
+                    
+                    size = other.size;
+                    values = other.values;
+                    other.size = 0;
+                    other.values = nullptr;
+                    return *this;
+                };
 
-                ~tensorValues_t() noexcept = default;
+                ~tensorValues_t() noexcept {
+                    if (values) std::free(values);
+                };
 
                 ftype& operator[](tensorSize_t idx) {
                     return values[idx];
                 }
 
                 void resize(const tensorSize_t size) {
+                    if (values) std::free(values);
+
                     this->size = size;
                     values = static_cast<ftype*>(std::malloc(this->size * sizeof(ftype)));
                 }
