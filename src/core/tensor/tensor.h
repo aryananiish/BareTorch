@@ -41,20 +41,23 @@ class Tensor final {
                 tensorSize_t getSize() const noexcept {
                     return size;
                 }
-
         };
 
-        Dimension dims;
-        std::unique_ptr<tensorValues_t> values = nullptr;
+        struct shallowCopyToken {};
 
-        std::unique_ptr<Tensor> grad = nullptr;
+        Tensor(const Tensor& other, shallowCopyToken);
+
+        mutable Dimension dims;
+        mutable std::shared_ptr<tensorValues_t> values = nullptr;
+
+        std::shared_ptr<Tensor> grad = nullptr;
         // TODO: Switch to unqiue_ptr
         std::shared_ptr<Graph::GraphNode> graphNode = nullptr;
         bool requiresGrad = false;
     
     public:
         // constructor that takes dims as param
-        explicit Tensor(const std::vector<tensorDim_t>& dims, bool requiresGrad = false) : dims{dims}, values{std::make_unique<tensorValues_t>()}, requiresGrad{requiresGrad} {
+        explicit Tensor(const std::vector<tensorDim_t>& dims, bool requiresGrad = false) : dims{dims}, values{std::make_shared<tensorValues_t>()}, requiresGrad{requiresGrad} {
             values->resize(this->dims.getSize());
         }
 
@@ -76,9 +79,13 @@ class Tensor final {
         }
         void setGraphNode(std::shared_ptr<Graph::GraphNode> graphNode);
 
-        // TODO
         Tensor createDeepCopy() const;
-        Tensor transpose() const;
+        Tensor createShallowCopy() const;
+
+        Tensor createContiguousCopy() const;
+        void makeContiguous() const;
+
+        Tensor transpose(int i, int j) const;
 
         void backward();
 

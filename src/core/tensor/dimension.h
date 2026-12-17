@@ -8,6 +8,8 @@
 class Dimension final {
     private:
         std::vector<tensorDim_t> dims;
+        std::vector<tensorSize_t> strides;
+        std::vector<tensorSize_t> contiguousStrides;
         tensorSize_t size = 0;
     
     public:
@@ -29,9 +31,20 @@ class Dimension final {
         ~Dimension() noexcept = default;
 
         void resize(const std::vector<tensorDim_t>& dims);
+        
+        void swap(int dim1, int dim2);
+        bool isContiguous() const;
 
         tensorSize_t getSize() const noexcept {
             return size;
+        }
+
+        tensorSize_t getStride(int idx) const {
+            if (idx < 0) {
+                idx = dims.size() + idx;
+            }
+
+            return strides[idx];
         }
 
         tensorDim_t get(int idx) const {

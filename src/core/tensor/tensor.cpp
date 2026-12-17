@@ -8,19 +8,63 @@
 tensorSize_t Tensor::computeLinearIdx(const std::vector<tensorDim_t>& idx, Dimension& dims) {
     assert(idx.size() == dims.nDim() && idx.size() > 0);
 
-    tensorDim_t lastIdx = idx.size() - 1;
-    tensorSize_t offset = dims.get(lastIdx);
-
-    tensorSize_t res = idx[lastIdx];
-    for (int i = lastIdx - 1; i >= 0; i--) {
-        res += idx[i] * offset;
-        offset *= dims.get(i);
+    tensorSize_t res = 0;
+    for (int i = 0; i < idx.size(); i++) {
+        res += idx[i] * dims.getStride(i);
     }
 
     return res;
 }
 
+Tensor Tensor::createDeepCopy() const {
+    Tensor res = Tensor(dims.toVector(), requiresGrad);
+    for (tensorSize_t i = 0; i < values->getSize(); i++) {
+        (*res.values)[i] = (*values)[i];
+    }
+    return res;
+}
+
+// shallowCopyToken to avoid signature to be same as copy constructor
+Tensor::Tensor(const Tensor& other, shallowCopyToken) : dims{other.dims}, values{other.values}, grad{other.grad}, graphNode{other.graphNode}, requiresGrad{other.requiresGrad} {};
+
+Tensor Tensor::createShallowCopy() const {
+    return Tensor(*this, shallowCopyToken{});
+}
+
+Tensor Tensor::transpose(int i, int j) const {
+    Tensor res = createShallowCopy();
+    res.dims.swap(i, j);
+    return res;
+}
+
+Tensor Tensor::createContiguousCopy() const {
+    Tensor res = Tensor(dims.toVector(), requiresGrad);
+    for (tensorSize_t i = 0; i < getSize(); i++) {
+        tensorSize_t temp = i;
+        tensorSize_t offset = 0;
+        for (int j = static_cast<int>(dims.nDim()) - 1; j >= 0; j--) {
+            offset += (temp % dims[j]) * dims.getStride(j);
+            temp /= dims[j];
+            if (temp == 0) break;
+        }
+        (*res.values)[i] = (*values)[offset];
+    }
+    return res;
+}
+
+void Tensor::makeContiguous() const {
+    if (dims.isContiguous()) return;
+    Tensor temp = createContiguousCopy();
+    values = std::move(temp.values);
+    dims = std::move(temp.dims);
+
+    if (grad) grad->makeContiguous();
+}
+
 Tensor Tensor::operator+(const Tensor& other) const {
+    makeContiguous();
+    other.makeContiguous();
+
     Tensor res(dims.toVector());
     for (tensorSize_t i = 0; i < values->getSize(); i++) {
         (*res.values)[i] = (*values)[i] + (*other.values)[i];
@@ -50,6 +94,9 @@ Tensor Tensor::operator*(ftype scalar) const {
 }
 
 Tensor Tensor::operator*(const Tensor& other) const {
+    makeContiguous();
+    other.makeContiguous();
+
     Tensor res(dims.toVector());
     for (tensorSize_t i = 0; i < values->getSize(); i++) {
         (*res.values)[i] = (*values)[i] * (*other.values)[i];
@@ -91,6 +138,9 @@ void Tensor::matMul2D(Tensor& res, const Tensor& left, const Tensor& right, cons
 Tensor Tensor::matMul(const Tensor& other) const {
     assert(dims.get(-1) == other.dims.get(-2));
 
+    makeContiguous();
+    other.makeContiguous();
+
     // primitive broadcasting
     std::vector<tensorDim_t> resDims = dims.nDim() > other.dims.nDim() ? dims.toVector() : other.dims.toVector();
     resDims[resDims.size() - 2] = dims.get(-2);
@@ -126,7 +176,7 @@ void Tensor::backward() {
     // initialize gradients as ones
     if (!grad) {
         // btw since this is itself the grad it shud not require grad lol
-        grad = std::make_unique<Tensor>(dims);
+        grad = std::make_shared<Tensor>(dims);
         for (tensorSize_t i = 0; i < grad->getSize(); i++) {
             (*grad->values)[i] = 1;
         }
@@ -135,6 +185,8 @@ void Tensor::backward() {
     // sorted will only have tensors with gradients
     std::vector<Tensor*> sorted = topologicalSort(this);
     for (Tensor* node : sorted) {
+        node->makeContiguous();
+
         std::vector<std::shared_ptr<Tensor>> currentGrads = node->getGraphNode()->backward(*node->grad);
         std::vector<std::shared_ptr<Tensor>> parents = node->getGraphNode()->getParents();
 
@@ -144,7 +196,7 @@ void Tensor::backward() {
             }
 
             if (!parents[i]->grad) {
-                parents[i]->grad = std::make_unique<Tensor>(currentGrads[i]->createDeepCopy());
+                parents[i]->grad = std::make_shared<Tensor>(currentGrads[i]->createDeepCopy());
             } else {
                 for (tensorSize_t j = 0; j < parents[i]->getSize(); j++) {
                     (*parents[i]->grad->values)[j] += (*currentGrads[i]->values)[j];
