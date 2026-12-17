@@ -31,7 +31,7 @@ Tensor Tensor::createShallowCopy() const {
     return Tensor(*this, shallowCopyToken{});
 }
 
-Tensor Tensor::transpose(int i, int j) const {
+Tensor Tensor::transpose(int i = -1, int j = -2) const {
     Tensor res = createShallowCopy();
     res.dims.swap(i, j);
     return res;
@@ -73,6 +73,8 @@ Tensor Tensor::operator+(const Tensor& other) const {
 }
 
 Tensor Tensor::operator+(ftype scalar) const {
+    makeContiguous();
+
     Tensor res(dims.toVector());
     for (tensorSize_t i = 0; i < values->getSize(); i++) {
         (*res.values)[i] = (*values)[i] + scalar;
@@ -86,6 +88,8 @@ Tensor operator+(ftype scalar, const Tensor& tensor) {
 }
 
 Tensor Tensor::operator*(ftype scalar) const {
+    makeContiguous();
+
     Tensor res(dims.toVector());
     for (tensorSize_t i = 0; i < values->getSize(); i++) {
         (*res.values)[i] = (*values)[i] * scalar;
@@ -116,7 +120,7 @@ void Tensor::matMul2D(Tensor& res, const Tensor& left, const Tensor& right, cons
 
     const tensorSize_t nColsRight = static_cast<tensorSize_t>(right.dims.get(-1));
 
-    tensorDim_t resIdx = 0;
+    tensorSize_t resIdx = 0;
     for (tensorSize_t leftRowIdx = 0; leftRowIdx < nRowsLeft; leftRowIdx++) {
         for (tensorSize_t rightColIdx = 0; rightColIdx < nColsRight; rightColIdx++) {
             ftype scalar = 0;
@@ -173,10 +177,12 @@ void Tensor::setGraphNode(std::shared_ptr<Graph::GraphNode> node) {
 }
 
 void Tensor::backward() {
+    if (!requiresGrad || !graphNode) return;
+
     // initialize gradients as ones
     if (!grad) {
         // btw since this is itself the grad it shud not require grad lol
-        grad = std::make_shared<Tensor>(dims);
+        grad = std::make_shared<Tensor>(dims.toVector());
         for (tensorSize_t i = 0; i < grad->getSize(); i++) {
             (*grad->values)[i] = 1;
         }
