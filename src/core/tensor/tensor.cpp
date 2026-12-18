@@ -31,7 +31,7 @@ Tensor Tensor::createShallowCopy() const {
     return Tensor(*this, shallowCopyToken{});
 }
 
-Tensor Tensor::transpose(int i = -1, int j = -2) const {
+Tensor Tensor::transpose(int i, int j) const {
     Tensor res = createShallowCopy();
     res.dims.swap(i, j);
     return res;

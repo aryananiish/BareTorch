@@ -111,7 +111,7 @@ class Tensor final {
         Tensor createContiguousCopy() const;
         void makeContiguous() const;
 
-        Tensor transpose(int i, int j) const;
+        Tensor transpose(int i = -1, int j = -2) const;
 
         void backward();
 
