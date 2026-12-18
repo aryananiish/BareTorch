@@ -83,9 +83,19 @@ class Tensor final {
         Tensor operator+(const Tensor& other) const;
         friend Tensor operator+(ftype scalar, const Tensor& tensor);
 
+        void operator+=(ftype scalar);
+        void operator+=(const Tensor& other);
+
+        Tensor operator-(ftype scalar) const;
+        Tensor operator-(const Tensor& other) const;
+        friend Tensor operator-(ftype scalar, const Tensor& tensor);
+
         Tensor operator*(ftype scalar) const;
         Tensor operator*(const Tensor& other) const;
         friend Tensor operator*(ftype scalar, const Tensor& tensor);
+
+        // TODO: tensor / tensor & scalar / tensor
+        Tensor operator/(ftype scalar) const;
 
         static void matMul2D(Tensor& res, const Tensor& left, const Tensor& right, const tensorSize_t resOffset, const tensorSize_t leftOffset, const tensorSize_t rightOffset);
         Tensor matMul(const Tensor& other) const;
@@ -104,6 +114,8 @@ class Tensor final {
         Tensor transpose(int i, int j) const;
 
         void backward();
+
+        void reset(ftype value);
 
         ftype get(const tensorSize_t i) const {
             return (*values)[i];

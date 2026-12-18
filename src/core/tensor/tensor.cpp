@@ -97,6 +97,60 @@ Tensor operator+(ftype scalar, const Tensor& tensor) {
     return tensor + scalar;
 }
 
+void Tensor::operator+=(ftype scalar) {
+    for (tensorSize_t i = 0; i < values->getSize(); i++) {
+        (*values)[i] += scalar;
+    }
+}
+
+void Tensor::operator+=(const Tensor& other) {
+    for (tensorSize_t i = 0; i < values->getSize(); i++) {
+        (*values)[i] += (*other.values)[i];
+    }
+}
+
+Tensor Tensor::operator-(const Tensor& other) const {
+    makeContiguous();
+    other.makeContiguous();
+
+    Tensor res(dims.toVector());
+    if (dims.toVector() == other.dims.toVector()) {
+        for (tensorSize_t i = 0; i < values->getSize(); i++) {
+            (*res.values)[i] = (*values)[i] - (*other.values)[i];
+        }
+    } else if (other.dims.nDim() == 1 && dims.get(-1) == other.dims.get(0)) {
+        tensorSize_t stride = other.getSize();
+        for (tensorSize_t offset = 0; offset < values->getSize(); offset+=stride) {
+            for (tensorSize_t i = 0; i < stride; i++) {
+                (*res.values)[offset + i] = (*values)[offset + i] - (*other.values)[i];
+            }
+        }
+    }
+    
+    return res;
+}
+
+Tensor Tensor::operator-(ftype scalar) const {
+    makeContiguous();
+
+    Tensor res(dims.toVector());
+    for (tensorSize_t i = 0; i < values->getSize(); i++) {
+        (*res.values)[i] = (*values)[i] - scalar;
+    }
+    return res;
+}
+
+// unlike addition case not commutative
+Tensor operator-(ftype scalar, const Tensor& tensor) {
+    tensor.makeContiguous();
+
+    Tensor res(tensor.dims.toVector());
+    for (tensorSize_t i = 0; i < tensor.getSize(); i++) {
+        (*res.values)[i] = scalar - (*tensor.values)[i];
+    }
+    return res;
+}
+
 Tensor Tensor::operator*(ftype scalar) const {
     makeContiguous();
 
@@ -122,6 +176,16 @@ Tensor Tensor::operator*(const Tensor& other) const {
 // call the forward operator
 Tensor operator*(ftype scalar, const Tensor& tensor) {
     return tensor * scalar;
+}
+
+Tensor Tensor::operator/(ftype scalar) const {
+    makeContiguous();
+
+    Tensor res(dims.toVector());
+    for (tensorSize_t i = 0; i < values->getSize(); i++) {
+        (*res.values)[i] = (*values)[i] / scalar;
+    }
+    return res;
 }
 
 void Tensor::matMul2D(Tensor& res, const Tensor& left, const Tensor& right, const tensorSize_t resOffset, const tensorSize_t leftOffset, const tensorSize_t rightOffset) {
@@ -184,6 +248,12 @@ Tensor Tensor::matMul(const Tensor& other) const {
 void Tensor::setGraphNode(std::shared_ptr<Graph::GraphNode> node) {
     graphNode = std::move(node);
     requiresGrad = true;
+}
+
+void Tensor::reset(ftype value) {
+    for (tensorSize_t i = 0; i < getSize(); i++) {
+        (*values)[i] = value;
+    }
 }
 
 void Tensor::backward() {

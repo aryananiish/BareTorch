@@ -55,6 +55,25 @@ namespace Graph {
             std::vector<std::shared_ptr<Tensor>> backward(const Tensor& upstreamGrad) override;
     };
 
+    class SubNode final : public GraphNode {
+        private:
+            bool broadcasted;
+
+        public:
+            explicit SubNode(std::shared_ptr<Tensor> left, std::shared_ptr<Tensor> right) : GraphNode({std::move(left), std::move(right)}) {
+                broadcasted = (parents[0]->getDims().toVector() != parents[1]->getDims().toVector());
+            };
+
+            std::vector<std::shared_ptr<Tensor>> backward(const Tensor& upstreamGrad) override;
+    };
+
+    class ElemMulNode final : public GraphNode {
+        public:
+            explicit ElemMulNode(std::shared_ptr<Tensor> left, std::shared_ptr<Tensor> right) : GraphNode({std::move(left), std::move(right)}) {};
+
+            std::vector<std::shared_ptr<Tensor>> backward(const Tensor& upstreamGrad) override;
+    };
+
     class MatMulNode final : public GraphNode {
         public:
             explicit MatMulNode(std::shared_ptr<Tensor> left, std::shared_ptr<Tensor> right) : GraphNode({std::move(left), std::move(right)}) {};
