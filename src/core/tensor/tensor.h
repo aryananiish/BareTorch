@@ -133,6 +133,22 @@ class Tensor final {
             return dims;
         }
 
+        std::shared_ptr<Tensor> getGrad() const noexcept {
+            return grad;
+        }
+
+        bool hasGrad() const noexcept {
+            return grad != nullptr;
+        }
+
+        void setGrad(std::shared_ptr<Tensor> grad) noexcept {
+            this->grad = std::move(grad);
+        }
+
+        void setRequiresGrad(bool requiresGrad) noexcept {
+            this->requiresGrad = requiresGrad;
+        }
+
         bool getRequiresGrad() const noexcept {
             return requiresGrad;
         }
