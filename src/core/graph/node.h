@@ -44,8 +44,13 @@ namespace Graph {
     };
 
     class AddNode final : public GraphNode {
+        private:
+            bool broadcasted;
+
         public:
-            explicit AddNode(std::shared_ptr<Tensor> left, std::shared_ptr<Tensor> right) : GraphNode({std::move(left), std::move(right)}) {};
+            explicit AddNode(std::shared_ptr<Tensor> left, std::shared_ptr<Tensor> right) : GraphNode({std::move(left), std::move(right)}) {
+                broadcasted = (parents[0]->getDims().toVector() != parents[1]->getDims().toVector());
+            };
 
             std::vector<std::shared_ptr<Tensor>> backward(const Tensor& upstreamGrad) override;
     };

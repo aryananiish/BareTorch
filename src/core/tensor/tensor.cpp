@@ -66,9 +66,19 @@ Tensor Tensor::operator+(const Tensor& other) const {
     other.makeContiguous();
 
     Tensor res(dims.toVector());
-    for (tensorSize_t i = 0; i < values->getSize(); i++) {
-        (*res.values)[i] = (*values)[i] + (*other.values)[i];
+    if (dims.toVector() == other.dims.toVector()) {
+        for (tensorSize_t i = 0; i < values->getSize(); i++) {
+            (*res.values)[i] = (*values)[i] + (*other.values)[i];
+        }
+    } else if (other.dims.nDim() == 1 && other.dims.get(0) == dims.get(-1)) {
+        tensorSize_t stride = other.getSize();
+        for (tensorSize_t offset = 0; offset < getSize(); offset+=stride) {
+            for (tensorSize_t i = 0; i < stride; i++) {
+                (*res.values)[offset + i] = (*values)[offset + i] + (*other.values)[i];
+            }
+        }
     }
+
     return res;
 }
 
