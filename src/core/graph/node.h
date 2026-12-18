@@ -17,7 +17,7 @@ namespace Graph {
             GraphNode(GraphNode&& other) = default;
             GraphNode& operator=(GraphNode&& other) = default;
 
-            ~GraphNode() noexcept = default;
+            virtual ~GraphNode() noexcept = default;
 
             virtual std::vector<std::shared_ptr<Tensor>> backward(const Tensor& upstreamGrad) = 0;
 

@@ -17,9 +17,10 @@ std::vector<std::shared_ptr<Tensor>> Graph::AddNode::backward(const Tensor& upst
     std::shared_ptr<Tensor> leftGrad = std::make_shared<Tensor>(upstreamGrad.createDeepCopy());
     std::shared_ptr<Tensor> rightGrad;
     if (!broadcasted) {
-        std::shared_ptr<Tensor> rightGrad = std::make_shared<Tensor>(upstreamGrad.createDeepCopy());
+        rightGrad = std::make_shared<Tensor>(upstreamGrad.createDeepCopy());
     } else {
-        std::shared_ptr<Tensor> rightGrad = std::make_shared<Tensor>(parents[1]->getDims().toVector());
+        rightGrad = std::make_shared<Tensor>(parents[1]->getDims().toVector());
+        rightGrad->reset(0);
         tensorSize_t stride = rightGrad->getSize();
         for (tensorSize_t offset = 0; offset < upstreamGrad.getSize(); offset+=stride) {
             for (tensorSize_t i = 0; i < stride; i++) {
