@@ -3,6 +3,7 @@ add_library(core STATIC
     tensor/tensor.cpp
     graph/node.cpp
     graph/graph.cpp
+    graph/sort.cpp
 )
 
 target_include_directories(core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
