@@ -11,7 +11,7 @@ namespace Graph {
     class GraphNode;
 }
 
-class Tensor final {
+class Tensor final : public std::enable_shared_from_this<Tensor> {
     private:
         class tensorValues_t final {
             private:
@@ -151,5 +151,9 @@ class Tensor final {
 
         bool getRequiresGrad() const noexcept {
             return requiresGrad;
+        }
+
+        std::shared_ptr<Tensor> getSharedPtr() const {
+            return std::const_pointer_cast<Tensor>(shared_from_this());
         }
 };

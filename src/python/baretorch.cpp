@@ -1,5 +1,6 @@
 #include "tensor/tensor.h"
 #include "tensor/params.h"
+#include "graph/graph.h"
 
 #include <boost/python.hpp>
 #include <boost/python/object.hpp>
@@ -8,40 +9,60 @@
 
 namespace bp = boost::python;
 
-#define WRAP_TENSOR_METHOD(method) \
+#define WRAP_GRAPH_TENSOR(method) \
     +[](const Tensor& self, const Tensor& other) -> std::shared_ptr<Tensor> { \
-        return std::make_shared<Tensor>(self.method(other)); \
+        return method(self.getSharedPtr(), other.getSharedPtr()); \
     }
 
-#define WRAP_SCALAR(method, type) \
-    +[](const Tensor& self, type scalar) -> std::shared_ptr<Tensor> { \
-        return std::make_shared<Tensor>(self.method(scalar)); \
+#define WRAP_GRAPH_SCALAR(method) \
+    +[](const Tensor& self, ftype scalar) -> std::shared_ptr<Tensor> { \
+        return method(self.getSharedPtr(), scalar); \
     }
 
-#define WRAP_SCALAR_REVERSE(method, type) \
-    +[](const Tensor& self, type scalar) -> std::shared_ptr<Tensor> { \
-        return std::make_shared<Tensor>(scalar method self); \
+#define WRAP_GRAPH_SCALAR_REV(method) \
+    +[](const Tensor& self, ftype scalar) ->std::shared_ptr<Tensor> { \
+        return method(scalar, self.getSharedPtr()); \
     }
 
 BOOST_PYTHON_MODULE(baretorch) {
     bp::class_<Tensor, std::shared_ptr<Tensor>, boost::noncopyable>("Tensor", bp::no_init)
         .def("__init__", bp::make_constructor(
-            +[](const bp::object& iterable) {
+            +[](const bp::object& iterable, bool requiresGrad) {
                 // auto due to function / variable ambiguity
                 auto dims = std::vector<tensorDim_t> (
                     bp::stl_input_iterator<tensorDim_t>(iterable),
                     bp::stl_input_iterator<tensorDim_t>()
                 );
-                return std::make_shared<Tensor>(dims);
-            }
+                return std::make_shared<Tensor>(dims, requiresGrad);
+            },
+            bp::default_call_policies(),
+            (bp::arg("dims"), bp::arg("requires_grad") = false) 
         ))
         .add_property("dims", bp::make_function(&Tensor::getDims, bp::return_internal_reference<>()))
-        .def("__add__", WRAP_TENSOR_METHOD(operator+))
-        .def("__add__", WRAP_SCALAR(operator+, ftype))
-        .def("__radd__", WRAP_SCALAR_REVERSE(+, ftype))
-        .def("__mul__", WRAP_TENSOR_METHOD(operator*))
-        .def("__mul__", WRAP_SCALAR(operator*, ftype))
-        .def("__rmul__", WRAP_SCALAR_REVERSE(*, ftype));
+        .add_property("grad", &Tensor::getGrad)
+        .add_property("requires_grad", &Tensor::getRequiresGrad, &Tensor::setRequiresGrad)
+        .add_property("size", &Tensor::getSize)
+        .def("backward", &Tensor::backward)
+        .def("get", &Tensor::get)
+        .def("set", &Tensor::set)
+        .def("reset", &Tensor::reset)
+        .def("transpose",
+            +[](const Tensor&self, int i, int j) {
+                return std::make_shared<Tensor>(self.transpose(i, j));
+            },
+            (bp::arg("i") = -1, bp::arg("j") = -2)
+        )
+        .def("__add__", WRAP_GRAPH_TENSOR(Graph::add))
+        .def("__add__", WRAP_GRAPH_SCALAR(Graph::add))
+        .def("__radd__", WRAP_GRAPH_SCALAR_REV(Graph::add))
+        .def("__sub__", WRAP_GRAPH_TENSOR(Graph::sub))
+        .def("__sub__", WRAP_GRAPH_SCALAR(Graph::sub))
+        .def("__rsub__", WRAP_GRAPH_SCALAR_REV(Graph::sub))
+        .def("__mul__", WRAP_GRAPH_TENSOR(Graph::mul))
+        .def("__mul__", WRAP_GRAPH_SCALAR(Graph::mul))
+        .def("__rmul__", WRAP_GRAPH_SCALAR_REV(Graph::mul))
+        .def("__truediv__", WRAP_GRAPH_SCALAR(Graph::div))
+        .def("__matmul__", WRAP_GRAPH_TENSOR(Graph::matMul));
 
     bp::class_<Dimension>("Dimension", bp::no_init)
         .def("__init__", bp::make_constructor(
