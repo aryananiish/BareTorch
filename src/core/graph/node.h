@@ -80,4 +80,21 @@ namespace Graph {
 
             std::vector<std::shared_ptr<Tensor>> backward(const Tensor& upstreamGrad) override;
     };
+
+    class SumNode final : public GraphNode {
+        public:
+            explicit SumNode(std::shared_ptr<Tensor> tensor) : GraphNode({std::move(tensor)}) {};
+
+            std::vector<std::shared_ptr<Tensor>> backward(const Tensor& upstreamGrad) override;
+    };
+
+    class SumDimNode final : public GraphNode {
+        private:
+            int dim;
+
+        public:
+            explicit SumDimNode(std::shared_ptr<Tensor> tensor, int dim) : GraphNode({std::move(tensor)}), dim{dim} {};
+
+            std::vector<std::shared_ptr<Tensor>> backward(const Tensor& upstreamGrad) override;
+    };
 }
